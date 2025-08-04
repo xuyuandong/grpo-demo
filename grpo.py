@@ -112,11 +112,11 @@ class Model():
         if mode == 'naive':
             return -einsum(log_probs, advantages, 'b t p, b t ->b t p').mean()
         if mode == 'unclipped':
-            ratios = log_probs/old_log_probs
+            ratios = torch.exp(log_probs - old_log_probs)
             return -einsum(ratios, advantages, 'b t p, b t ->b t p').mean()
         if mode == 'clipped':
             eps = 0.01
-            ratios = log_probs/old_log_probs
+            ratios = torch.exp(log_probs - old_log_probs)
             unclipped = einsum(ratios, advantages, 'b t p, b t ->b t p')
             clipped = einsum(ratios.clamp(1-eps, 1+eps), advantages, 'b t p, b t ->b t p')
             return -torch.minimum(unclipped, clipped).mean()
@@ -287,5 +287,5 @@ if __name__ == '__main__':
     m = Model()
     #m.test()
     #m.pretrain(epochs=100)
-    m.run_pg(pretrain_epochs=80, advantage_mode='max_reward', loss_mode='naive', kl_penalty_weight=0.01)
+    m.run_pg(pretrain_epochs=30, advantage_mode='centered_reward', loss_mode='naive', kl_penalty_weight=0.01)
 
